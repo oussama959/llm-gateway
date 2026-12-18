@@ -50,3 +50,15 @@ def chat_json(question, schema: type[BaseModel], provider="ollama", retries=2):
             messages += [{"role": "assistant", "content": text},
                          {"role": "user", "content": f"Invalid JSON: {e}. Fix it."}]
     raise ValueError("Le modèle n'a pas renvoyé de JSON valide")
+def chat_stream(question, provider="ollama", system=None):
+    p = PROVIDERS[provider]
+    client = OpenAI(base_url=p["base_url"], api_key=p["api_key"])
+    messages = []
+    if system:
+        messages.append({"role": "system", "content": system})
+    messages.append({"role": "user", "content": question})
+    stream = client.chat.completions.create(
+        model=p["model"], messages=messages, stream=True)
+    for chunk in stream:
+        if chunk.choices and chunk.choices[0].delta.content:
+            yield chunk.choices[0].delta.content 
